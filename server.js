@@ -21,7 +21,7 @@ if (TEST_PG) {
   const pool = new Pool({ connectionString: TEST_PG });
   rpc = async (fn, args = {}) => {
     const keys = Object.keys(args);
-    const JSONB = ['p_lista', 'p_notas', 'p_checklist', 'p_presencas', 'p_itens', 'p_produto', 'p_store'];
+    const JSONB = ['p_lista', 'p_notas', 'p_checklist', 'p_presencas', 'p_itens', 'p_produto', 'p_store', 'p_variacoes', 'p_estoque', 'p_indisponiveis'];
     const vals = keys.map(k => ((JSONB.includes(k) || (fn === 'admin_salvar_config' && k === 'p_valor')) && args[k] !== null
       ? JSON.stringify(args[k]) : args[k]));
     const sql = `select public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(', ')}) as r`;
@@ -185,7 +185,8 @@ const CONFIG_PERMITIDA = ['validade_dias', 'hora_abertura', 'local_nome', 'local
   'professor_bio', 'professor_whatsapp', 'instagram', 'foto', 'regras', 'msg_confirmacao', 'msg_grupo', 'msg_cancelamento',
   'pix_tipo', 'pix_chave', 'pix_nome', 'pix_cidade', 'msg_cobranca', 'msg_lembrete_aula', 'indicacao_beneficio', 'habilidades', 'financeiro_inicio',
   'preco_aula', 'loja_taxas', 'loja_entrega', 'loja_categorias', 'loja_url',
-  'plano_desconto', 'taxa_credito_1x', 'taxa_credito_3x'];
+  'plano_desconto', 'taxa_credito_1x', 'taxa_credito_3x', 'loja_destaque',
+  'plano_desconto_sem', 'taxa_credito_6x', 'multa_pct', 'multa_dias', 'reajuste'];
 admin.post('/config', rota(async (req, res) => {
   const itens = Object.entries(req.body || {}).filter(([k]) => CONFIG_PERMITIDA.includes(k));
   for (const [k, v] of itens) await rpc('admin_salvar_config', { p_chave: k, p_valor: v });
@@ -260,6 +261,8 @@ const FUNCOES_ALUNO = {
   aluno_cancelar_pedido: b => ({ p_pedido: num(b.pedido_id) }),
   aluno_area_v5: () => ({}),
   aluno_pagar_cartao: b => ({ p_mensalidade: num(b.mensalidade_id) }),
+  aluno_area_v8: () => ({}),
+  aluno_area_v10: () => ({}),
 };
 
 // ======================= LOJA (pública) =======================
@@ -278,7 +281,9 @@ const FUNCOES_ADMIN = ['admin_dados_v3', 'admin_salvar_aluno_extra', 'admin_salv
   'admin_salvar_avaliacao', 'admin_avaliacoes', 'admin_excluir_avaliacao', 'admin_nivel_criterios',
   'admin_salvar_conteudo', 'admin_excluir_conteudo', 'admin_salvar_aviso', 'admin_excluir_aviso',
   'admin_indicacao_status', 'admin_resetar_pin', 'gerar_mensalidades',
-  'admin_dados_v4', 'admin_pedido_status', 'admin_salvar_produto', 'admin_excluir_produto', 'loja_produto', 'admin_importar_loja', 'admin_dados_v5'];
+  'admin_dados_v4', 'admin_pedido_status', 'admin_salvar_produto', 'admin_excluir_produto', 'loja_produto', 'admin_importar_loja', 'admin_dados_v5',
+  'admin_dados_v8', 'admin_salvar_desde', 'admin_dar_conquista', 'admin_excluir_conquista', 'admin_estoque_produto',
+  'admin_mensalidade_situacao', 'admin_aplicar_reajuste'];
 
 // importa os produtos da vitrine antiga (lê o JSON que fica dentro do index.html dela)
 admin.post('/importar-loja', rota(async (req, res) => {
